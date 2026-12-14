@@ -119,9 +119,25 @@ fork patch（已构建验证）：
   匹配），手工装 src/bison + data（data/m4sugar 软链需 `cp -rL` 解引用）
   到 /usr/local/bison-fork。
 - 验证：`/usr/local/bison-fork/bin/bison -L rust -o out.rs adapt.y`——
-  TiDB 适配版直出 42410 行 Rust ✓；vitess 含 %struct+重复 %type 全过
-  （3 个 shift/reduce 冲突警告为 goyacc→bison 的固有序言差异，属 P2 语法
-  审阅项）。
+   TiDB 适配版直出 42410 行 Rust ✓；vitess 含 %struct+重复 %type 全过
+   （3 个 shift/reduce 冲突警告为 goyacc→bison 的固有序言差异，属 P2 语法
+   审阅项）。
+
+构建记录（MSYS2 / Windows）：
+- 依赖：`pacman -S --needed gcc make autoconf automake m4 diffutils patch
+  gettext-devel flex texinfo gperf`。
+- 子模块只拉 gnulib，savannah `git://` 用 `-c url."https://git.savannah.gnu.org/git/".insteadOf=...`
+  重写。Git for Windows 下 `m4/m4.m4`、`data/m4sugar/{m4sugar,foreach}.m4`、
+  `build-aux/move-if-change` 是软链接落成的文本文件，需用 autoconf 2.72 源码
+  与本树 `gnulib/` 的同名文件覆盖后再 bootstrap。
+- `./bootstrap --skip-po`；`po/`、`runtime-po/` 的 `*.po` 单独从
+  translationproject.org 下载。
+- gettext 走 0.20 线：`po|runtime-po|gnulib-po/Makefile.in.in` 取
+  `gnulib/build-aux/po/Makefile.in.in`，否则报 gettext infrastructure mismatch。
+- **按 MSYS 目标构建**：`MSYSTEM=MSYS ./configure --prefix=/usr
+  gl_cv_have_weak=no && make && make install`（help2man 不可用时
+  `make HELP2MAN=<占位可执行>` 跳过 man 页）。**不要用 UCRT64 原生构建**：
+  bison 驱动 m4 的 gnulib 双向管道在原生 Windows 上死锁。
 
 ## 后续路线
 
